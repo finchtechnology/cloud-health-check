@@ -1,0 +1,29 @@
+# Install once per clone: pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.110.0
+    hooks:
+      - id: terraform_fmt
+      - id: terraform_validate
+      - id: terraform_tflint
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # Assistant instructions are private and never go in a demo repo.
+  - repo: local
+    hooks:
+      - id: no-assistant-instructions
+        name: block CLAUDE.md and .claude/
+        entry: CLAUDE.md, CLAUDE.local.md and .claude/ are private; keep them out of this repo
+        language: fail
+        files: (^|/)(CLAUDE(\.local)?\.md$|\.claude/)

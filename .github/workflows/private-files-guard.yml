@@ -1,0 +1,25 @@
+name: private-files-guard
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Block assistant instruction files
+        run: |
+          set -euo pipefail
+          blocked="$(git ls-files | grep -E '(^|/)(CLAUDE(\.local)?\.md$|\.claude/)' || true)"
+          if [ -n "$blocked" ]; then
+            echo "::error::These files are private and must not be in this repo:"
+            echo "$blocked"
+            exit 1
+          fi
+          echo "No assistant instruction files tracked."

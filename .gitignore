@@ -1,0 +1,33 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!example.tfvars
+crash.log
+crash.*.log
+*.tfplan
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Assistant instructions stay private (they live in finch-delivery-kit)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
