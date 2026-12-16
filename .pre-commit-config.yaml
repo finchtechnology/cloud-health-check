@@ -27,3 +27,11 @@ repos:
         entry: CLAUDE.md, CLAUDE.local.md and .claude/ are private; keep them out of this repo
         language: fail
         files: (^|/)(CLAUDE(\.local)?\.md$|\.claude/)
+
+  # Account, subscription and tenant IDs never go in this repo, sample reports included.
+  - repo: local
+    hooks:
+      - id: no-cloud-ids
+        name: block account, subscription and tenant IDs
+        entry: scripts/check-ids.sh
+        language: script

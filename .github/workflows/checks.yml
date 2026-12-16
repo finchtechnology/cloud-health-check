@@ -1,0 +1,84 @@
+name: checks
+
+# Runs on every pull request and push to main, with no cloud access: the scanner's lint and tests
+# (moto for AWS, stubbed clients for Azure), shellcheck and the script tests, the ID check that keeps
+# account, subscription and tenant IDs out of the repo (sample reports included), and the mocked
+# terraform tests of the remediation stacks once they exist. tflint and Checkov run in the plan
+# workflows.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh tests/*.sh
+
+      - name: Script tests
+        run: tests/scripts_test.sh
+
+      - name: No account, subscription or tenant IDs
+        run: scripts/check-ids.sh
+
+  scanner:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
+    defaults:
+      run:
+        working-directory: scanner
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: python -m pip install -e '.[dev]'
+
+      - name: ruff
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: pytest
+        run: pytest -q
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: fmt, validate and mocked terraform test
+        run: |
+          set -euo pipefail
+          found=0
+          for stack in remediation/terraform/*/; do
+            [ -d "$stack" ] || continue
+            found=1
+            echo "::group::${stack}"
+            terraform fmt -check -recursive "$stack"
+            terraform -chdir="$stack" init -backend=false -input=false -no-color
+            terraform -chdir="$stack" validate -no-color
+            if [ -d "${stack}tests" ]; then
+              terraform -chdir="$stack" test -no-color
+            fi
+            echo "::endgroup::"
+          done
+          [ "$found" -eq 1 ] || echo "No Terraform stacks yet."

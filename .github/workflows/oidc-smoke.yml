@@ -1,0 +1,37 @@
+name: oidc-smoke
+
+# Proves this repo can sign in to the current AWS sandbox over OIDC with the apply role. Run it by
+# hand from the Actions tab, on main, once the sandbox and its OIDC trust are set up. Only main is trusted by
+# the apply role; the read-only plan role trusts pull_request jobs and is exercised by plan-on-PR.
+# sandbox-gate skips the sign-in once the sandbox's end time (SANDBOX_EXPIRES) has passed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    uses: ./.github/workflows/sandbox-gate.yml
+
+  aws:
+    needs: gate
+    if: needs.gate.outputs.live == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - name: Show the assumed role (name only)
+        run: |
+          set -euo pipefail
+          arn="$(aws sts get-caller-identity --query Arn --output text)"
+          role="${arn#*:assumed-role/}"
+          echo "Signed in as assumed-role/${role%%/*}"
