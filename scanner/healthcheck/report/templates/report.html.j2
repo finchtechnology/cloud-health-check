@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud health check: {{ cloud_name }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2328; line-height: 1.5; }
+  h1 { margin-bottom: .25rem; }
+  .meta { color: #59636e; margin-top: 0; }
+  .summary { border: 1px solid #d1d9e0; border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  .coverage { font-size: 2.5rem; font-weight: 700; margin: 0; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
+  th, td { border: 1px solid #d1d9e0; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  code { font-size: .9em; word-break: break-all; }
+  .sev { display: inline-block; padding: 0 .5rem; border-radius: 1rem; font-size: .85rem; font-weight: 600; }
+  .sev-critical { background: #ffebe9; color: #82071e; }
+  .sev-high { background: #fff1e5; color: #953800; }
+  .sev-medium { background: #fff8c5; color: #7d4e00; }
+  .sev-low { background: #ddf4ff; color: #0a3069; }
+  .sev-info { background: #f6f8fa; color: #59636e; }
+  .page-break { break-after: page; }
+</style>
+</head>
+<body>
+<h1>Cloud health check: {{ cloud_name }}</h1>
+<p class="meta">Scope: {{ r.scope }}{% if r.regions %} ({{ r.regions | join(", ") }}){% endif %}. Generated {{ generated }} by cloud-health-check {{ version }}, read-only.</p>
+
+<section class="summary page-break">
+  <h2>Summary</h2>
+{% if r.coverage %}
+  <p class="coverage">{{ "%.0f" | format(r.coverage.percent) }}% in code</p>
+  <p>{{ r.coverage.managed }} of {{ r.coverage.total }} resources managed by Terraform, measured by {{ "Terraform state" if r.coverage.method == "state" else "the managed_by = Terraform tag" }}.</p>
+{% else %}
+  <p class="coverage">Coverage not measured</p>
+  <p>The coverage check did not run.</p>
+{% endif %}
+  <table>
+    <tr><th>Severity</th><th>Findings</th></tr>
+{% for sev in severities %}
+    <tr><td><span class="sev sev-{{ sev.name | lower }}">{{ sev.value }}</span></td><td>{{ counts[sev] }}</td></tr>
+{% endfor %}
+  </table>
+  <p>Checks run: {{ r.checks_run | join(", ") if r.checks_run else "none" }}</p>
+{% if r.errors %}
+  <h3>Checks that could not finish</h3>
+  <ul>
+{% for e in r.errors %}
+    <li>{{ e }}</li>
+{% endfor %}
+  </ul>
+{% endif %}
+</section>
+
+{% if r.coverage and r.coverage.unmanaged %}
+<h2>Not in code</h2>
+<p>Resources built outside Terraform:</p>
+<ul>
+{% for res in r.coverage.unmanaged %}
+  <li><code>{{ res }}</code></li>
+{% endfor %}
+</ul>
+{% endif %}
+
+<h2>Findings</h2>
+{% if not groups %}
+<p>No findings.</p>
+{% endif %}
+{% for sev, items in groups %}
+<h3><span class="sev sev-{{ sev.name | lower }}">{{ sev.value }}</span> {{ items | length }}</h3>
+<table>
+  <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
+{% for f in items %}
+  <tr><td>{{ f.check_id }}</td><td><strong>{{ f.title }}</strong>: {{ f.detail }}</td><td><code>{{ f.resource }}</code>{% if f.region %} ({{ f.region }}){% endif %}</td><td>{{ f.fix }}</td></tr>
+{% endfor %}
+</table>
+{% endfor %}
+</body>
+</html>

@@ -1,0 +1,56 @@
+# Cloud health check: {{ cloud_name }}
+
+Scope: {{ r.scope }}{% if r.regions %} ({{ r.regions | join(", ") }}){% endif %}
+
+
+Generated {{ generated }} by cloud-health-check {{ version }}, read-only.
+
+## Summary
+
+{% if r.coverage %}
+**Code coverage: {{ "%.0f" | format(r.coverage.percent) }}%** ({{ r.coverage.managed }} of {{ r.coverage.total }} resources managed by Terraform, measured by {{ "Terraform state" if r.coverage.method == "state" else "the managed_by = Terraform tag" }})
+{% else %}
+**Code coverage: not measured** (the coverage check did not run)
+{% endif %}
+
+| Severity | Findings |
+| --- | --- |
+{% for sev in severities %}
+| {{ sev.value }} | {{ counts[sev] }} |
+{% endfor %}
+
+Checks run: {{ r.checks_run | join(", ") if r.checks_run else "none" }}
+
+{% if r.errors %}
+### Checks that could not finish
+
+{% for e in r.errors %}
+- {{ e }}
+{% endfor %}
+
+{% endif %}
+{% if r.coverage and r.coverage.unmanaged %}
+## Not in code
+
+Resources built outside Terraform:
+
+{% for res in r.coverage.unmanaged %}
+- `{{ res }}`
+{% endfor %}
+
+{% endif %}
+## Findings
+
+{% if not groups %}
+No findings.
+{% endif %}
+{% for sev, items in groups %}
+### {{ sev.value }} ({{ items | length }})
+
+| Check | Finding | Resource | Fix |
+| --- | --- | --- | --- |
+{% for f in items %}
+| {{ f.check_id }} | {{ (f.title ~ ": " ~ f.detail) | md_cell }} | `{{ f.resource | md_cell }}`{% if f.region %} ({{ f.region }}){% endif %} | {{ f.fix | md_cell }} |
+{% endfor %}
+
+{% endfor %}

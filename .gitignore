@@ -31,3 +31,7 @@ __pycache__/
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# Scan output: reports go in sample-report/ only after scripts/redact.sh and review
+/report/
+/scanner/report/
