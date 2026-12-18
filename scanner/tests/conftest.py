@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import pytest
 
+import healthcheck.aws.checks  # noqa: F401  (registered before the registry fixture empties it)
+import healthcheck.azure.checks  # noqa: F401
 from healthcheck import checks
 
-ACCOUNT = "1234" + "56789012"
+ACCOUNT = "1234" + "56789012"  # also the account moto uses
 SUBSCRIPTION = "1a2b3c4d-1111-2222-3333-4444" + "55556666"
 
 

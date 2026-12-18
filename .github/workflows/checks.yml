@@ -2,9 +2,9 @@ name: checks
 
 # Runs on every pull request and push to main, with no cloud access: the scanner's lint and tests
 # (moto for AWS, stubbed clients for Azure), shellcheck and the script tests, the ID check that keeps
-# account, subscription and tenant IDs out of the repo (sample reports included), and the mocked
-# terraform tests of the remediation stacks once they exist. tflint and Checkov run in the plan
-# workflows.
+# account, subscription and tenant IDs out of the repo (sample reports included), and fmt,
+# validate and the mocked terraform tests of every stack (the scanner role now, remediation later).
+# tflint and Checkov run in the plan workflows.
 
 on:
   pull_request:
@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           found=0
-          for stack in remediation/terraform/*/; do
+          for stack in scanner/terraform/*/ remediation/terraform/*/; do
             [ -d "$stack" ] || continue
             found=1
             echo "::group::${stack}"

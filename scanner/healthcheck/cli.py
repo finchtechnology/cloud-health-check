@@ -107,16 +107,41 @@ def scan() -> None:
     show_default=True,
     help="Region to scan; repeat for more. The first one is used for global services.",
 )
+@click.option(
+    "--state",
+    "states",
+    multiple=True,
+    metavar="PATH_OR_S3_URI",
+    help="Terraform state to measure coverage by resource ID instead of the managed_by tag: a "
+    ".tfstate file, a folder, s3://bucket/key or s3://bucket/prefix/. Repeat for more. Read only; "
+    "only resource IDs are kept.",
+)
+@click.option(
+    "--ignore",
+    multiple=True,
+    metavar="ARN_GLOB",
+    help="Leave resources whose ARN matches this glob out of the inventory, such as resources a "
+    "platform team owns. Repeat for more.",
+)
 @_output_options
-def scan_aws(profile, regions, output_dir, formats, show_ids, only, fail_on) -> None:
+def scan_aws(
+    profile, regions, states, ignore, output_dir, formats, show_ids, only, fail_on
+) -> None:
     """Scan the AWS account the current credentials belong to."""
     from healthcheck.aws import build_context
+    from healthcheck.state import load_state_ids
 
     import_checks("aws")
     try:
         ctx = build_context(profile, list(regions))
     except Exception as exc:  # shown as a clean CLI error
         raise click.ClickException(redact(f"AWS sign-in failed: {exc}")) from None
+    ctx.ignore = tuple(ignore)
+    if states:
+        try:
+            ctx.state_ids = load_state_ids(states, ctx.session)
+        except Exception as exc:  # shown as a clean CLI error
+            raise click.ClickException(redact(f"Reading Terraform state failed: {exc}")) from None
     result = run_scan("aws", ctx, f"AWS account {ctx.account_id}", list(regions), tuple(only))
     _finish(result, output_dir, formats, show_ids, fail_on)
 
