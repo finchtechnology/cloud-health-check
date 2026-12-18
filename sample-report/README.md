@@ -28,7 +28,8 @@ Both reports list identity (IAM-01, IAM-02) under "Not covered by this scan": cr
 
 ## Remediation
 
-[aws/remediation.md](aws/remediation.md): the remediation function's log lines from the same session, in notify mode and then in enforce mode.
+- [aws/remediation.md](aws/remediation.md): the AWS function's log lines from the same session, in notify mode and then in enforce mode.
+- [azure/remediation.md](azure/remediation.md): the Azure function's log lines in notify mode. The sandbox doesn't allow role assignments, so the function caught and logged each change but couldn't read the resources.
 
 ## How they were made
 
