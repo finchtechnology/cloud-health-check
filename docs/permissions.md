@@ -59,3 +59,15 @@ A resource counts as managed when it carries a `managed_by = Terraform` tag (`Ma
 `--state` takes local `.tfstate` files or folders, or Azure Blob locations: `https://ACCOUNT.blob.core.windows.net/CONTAINER/key`, or `.../CONTAINER/prefix/` (or just the container) for every `.tfstate` under it. The scanning identity also needs **Storage Blob Data Reader** on that container or storage account (data action `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read`). The scanner signs in to Blob storage with the same `DefaultAzureCredential`, never with account keys.
 
 State can hold secrets. The scanner keeps only each managed resource's `id` and never writes or prints the rest.
+
+## Remediation functions
+
+The remediation functions are separate from the scanner and get their own, smaller access. Both read the changed resource before acting, and get write actions only in enforce mode.
+
+| Fix | AWS (notify) | AWS (enforce adds) | Azure (notify) | Azure (enforce adds) |
+| --- | --- | --- | --- | --- |
+| public-access | `s3:GetBucketPublicAccessBlock`, `s3:GetBucketTagging` | `s3:PutBucketPublicAccessBlock` | `Microsoft.Storage/storageAccounts/read` | `Microsoft.Storage/storageAccounts/write` |
+| open-admin | `ec2:DescribeSecurityGroups`, `ec2:DescribeSecurityGroupRules` | `ec2:RevokeSecurityGroupIngress` | `Microsoft.Network/networkSecurityGroups/read` | `Microsoft.Network/networkSecurityGroups/securityRules/delete` |
+| needs-owner | `ec2:DescribeInstances`, `ec2:DescribeVolumes`, `s3:GetBucketTagging` | `ec2:CreateTags` (only the `needs-owner` key), `s3:PutBucketTagging` | `Microsoft.Resources/tags/read` | `Microsoft.Resources/tags/write` |
+
+On AWS the Terraform stack builds the function's role from this list for the chosen mode, plus logging and publishing to the alert topic. On Azure, `assign_roles = true` creates a custom role with the same actions on the watched resource group and assigns it to the function's identity. Where role assignments aren't allowed, the Azure function still logs every change it sees, with who made it, but can't check or fix it.

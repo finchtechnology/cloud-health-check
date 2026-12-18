@@ -1,0 +1,33 @@
+name: plan-azure
+
+# Checks remediation/terraform/azure (fmt, validate, tflint, Checkov) on pull requests that touch it
+# or the function, with the shared workflow from infra-pipelines. No plan in CI: the Azure sandbox's
+# GitHub identity can't be granted roles, so the Azure stack is planned and applied locally (see its
+# README).
+
+on:
+  pull_request:
+    paths:
+      - remediation/terraform/azure/**
+      - remediation/azure/function/**
+      - .github/workflows/plan-azure.yml
+      - .tflint.hcl
+  workflow_dispatch:
+
+# The shared workflow's AWS plan jobs ask for these; a caller must allow every permission the called
+# workflow names, even for jobs that are skipped. No Azure job uses them.
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: plan-azure-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  remediation:
+    uses: finchtechnology/infra-pipelines/.github/workflows/terraform-plan.yml@v1
+    with:
+      stack: remediation/terraform/azure
+      cloud: azure
