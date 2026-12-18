@@ -25,7 +25,7 @@
 </head>
 <body>
 <h1>Cloud health check: Azure</h1>
-<p class="meta">Scope: Azure subscription 00000000-0000-0000-0000-000000000000, resource group 1-f4b1730d-playground-sandbox. Generated 2026-12-18 21:51 UTC by cloud-health-check 0.1.0, read-only.</p>
+<p class="meta">Scope: Azure subscription 00000000-0000-0000-0000-000000000000, resource group rg-demo. Generated 2026-12-18 21:51 UTC by cloud-health-check 0.1.0, read-only.</p>
 
 <section class="summary page-break">
   <h2>Summary</h2>
@@ -49,24 +49,24 @@
 <h2>Not in code</h2>
 <p>Resources built outside Terraform:</p>
 <ul>
-  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-f4b1730d-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg</code></li>
-  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-f4b1730d-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet</code></li>
-  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-f4b1730d-playground-sandbox/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code></li>
+  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg</code></li>
+  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/virtualNetworks/clickops-vnet</code></li>
+  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code></li>
 </ul>
 
 <h2>Findings</h2>
 <h3><span class="sev sev-high">High</span> 2</h3>
 <table>
   <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
-  <tr><td>EXP-01</td><td><strong>Storage account allows anonymous blob access</strong>: clickopsa7ccc61a lets containers be made public (anonymous read); public network access is enabled.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-f4b1730d-playground-sandbox/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code> (eastus)</td><td>Set allow_blob_public_access to false; share data with SAS tokens or Entra ID instead.</td></tr>
-  <tr><td>EXP-02</td><td><strong>SSH or RDP open to the internet</strong>: clickops-app-nsg rule SSH allows SSH (22) from Internet.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-f4b1730d-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg/securityRules/SSH</code> (eastus)</td><td>Deny the rule or limit it to known address ranges; reach VMs through Azure Bastion or just-in-time access.</td></tr>
+  <tr><td>EXP-01</td><td><strong>Storage account allows anonymous blob access</strong>: clickopsa7ccc61a lets containers be made public (anonymous read); public network access is enabled.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code> (eastus)</td><td>Set allow_blob_public_access to false; share data with SAS tokens or Entra ID instead.</td></tr>
+  <tr><td>EXP-02</td><td><strong>SSH or RDP open to the internet</strong>: clickops-app-nsg rule SSH allows SSH (22) from Internet.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg/securityRules/SSH</code> (eastus)</td><td>Deny the rule or limit it to known address ranges; reach VMs through Azure Bastion or just-in-time access.</td></tr>
 </table>
 <h3><span class="sev sev-low">Low</span> 3</h3>
 <table>
   <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
-  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Network/networkSecurityGroups clickops-app-nsg has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-f4b1730d-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
-  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Network/virtualNetworks clickops-vnet has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-f4b1730d-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
-  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Storage/storageAccounts clickopsa7ccc61a has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-f4b1730d-playground-sandbox/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Network/networkSecurityGroups clickops-app-nsg has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Network/virtualNetworks clickops-vnet has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/virtualNetworks/clickops-vnet</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Storage/storageAccounts clickopsa7ccc61a has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
 </table>
 </body>
 </html>

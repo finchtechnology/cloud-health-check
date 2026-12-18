@@ -1,6 +1,6 @@
 # Cloud health check: Azure
 
-Scope: Azure subscription 00000000-0000-0000-0000-000000000000, resource group 1-f4b1730d-playground-sandbox
+Scope: Azure subscription 00000000-0000-0000-0000-000000000000, resource group rg-demo
 
 Generated 2026-12-18 21:54 UTC by cloud-health-check 0.1.0, read-only.
 
