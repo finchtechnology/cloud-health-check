@@ -1,0 +1,6 @@
+# Installed by the remote build when the package is deployed.
+azure-functions>=1.21
+azure-identity>=1.19
+azure-mgmt-network>=30.0
+azure-mgmt-resource>=26.0
+azure-mgmt-storage>=23.0
