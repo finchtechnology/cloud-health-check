@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud health check: Azure</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2328; line-height: 1.5; }
+  h1 { margin-bottom: .25rem; }
+  .meta { color: #59636e; margin-top: 0; }
+  .summary { border: 1px solid #d1d9e0; border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  .coverage { font-size: 2.5rem; font-weight: 700; margin: 0; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
+  th, td { border: 1px solid #d1d9e0; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  code { font-size: .9em; word-break: break-all; }
+  .sev { display: inline-block; padding: 0 .5rem; border-radius: 1rem; font-size: .85rem; font-weight: 600; }
+  .sev-critical { background: #ffebe9; color: #82071e; }
+  .sev-high { background: #fff1e5; color: #953800; }
+  .sev-medium { background: #fff8c5; color: #7d4e00; }
+  .sev-low { background: #ddf4ff; color: #0a3069; }
+  .sev-info { background: #f6f8fa; color: #59636e; }
+  .page-break { break-after: page; }
+</style>
+</head>
+<body>
+<h1>Cloud health check: Azure</h1>
+<p class="meta">Scope: Azure subscription 00000000-0000-0000-0000-000000000000, resource group rg-demo. Generated 2026-12-18 21:51 UTC by cloud-health-check 0.1.0, read-only.</p>
+
+<section class="summary page-break">
+  <h2>Summary</h2>
+  <p class="coverage">0% in code</p>
+  <p>0 of 3 resources managed by Terraform, measured by the managed_by = Terraform tag.</p>
+  <table>
+    <tr><th>Severity</th><th>Findings</th></tr>
+    <tr><td><span class="sev sev-critical">Critical</span></td><td>0</td></tr>
+    <tr><td><span class="sev sev-high">High</span></td><td>2</td></tr>
+    <tr><td><span class="sev sev-medium">Medium</span></td><td>0</td></tr>
+    <tr><td><span class="sev sev-low">Low</span></td><td>3</td></tr>
+    <tr><td><span class="sev sev-info">Info</span></td><td>0</td></tr>
+  </table>
+  <p>Checks run: COV-01, EXP-01, EXP-02, HYG-01, HYG-02, HYG-03</p>
+  <h3>Not covered by this scan</h3>
+  <ul>
+    <li>Identity (IAM-01, IAM-02): credentials and MFA live in Entra ID, which Reader on a subscription or resource group can&#39;t read. Review them in Entra ID (MFA registration and app credentials).</li>
+  </ul>
+</section>
+
+<h2>Not in code</h2>
+<p>Resources built outside Terraform:</p>
+<ul>
+  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg</code></li>
+  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/virtualNetworks/clickops-vnet</code></li>
+  <li><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code></li>
+</ul>
+
+<h2>Findings</h2>
+<h3><span class="sev sev-high">High</span> 2</h3>
+<table>
+  <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
+  <tr><td>EXP-01</td><td><strong>Storage account allows anonymous blob access</strong>: clickopsa7ccc61a lets containers be made public (anonymous read); public network access is enabled.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code> (eastus)</td><td>Set allow_blob_public_access to false; share data with SAS tokens or Entra ID instead.</td></tr>
+  <tr><td>EXP-02</td><td><strong>SSH or RDP open to the internet</strong>: clickops-app-nsg rule SSH allows SSH (22) from Internet.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg/securityRules/SSH</code> (eastus)</td><td>Deny the rule or limit it to known address ranges; reach VMs through Azure Bastion or just-in-time access.</td></tr>
+</table>
+<h3><span class="sev sev-low">Low</span> 3</h3>
+<table>
+  <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Network/networkSecurityGroups clickops-app-nsg has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Network/virtualNetworks clickops-vnet has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Network/virtualNetworks/clickops-vnet</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: Microsoft.Storage/storageAccounts clickopsa7ccc61a has no tags, so its owner, environment and cost are unknown.</td><td><code>/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-demo/providers/Microsoft.Storage/storageAccounts/clickopsa7ccc61a</code> (eastus)</td><td>Tag it with at least owner, environment and managed_by (Azure Policy can require and inherit tags).</td></tr>
+</table>
+</body>
+</html>
