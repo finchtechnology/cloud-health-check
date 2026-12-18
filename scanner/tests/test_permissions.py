@@ -26,3 +26,15 @@ def test_policy_is_read_only():
     for action in _policy_actions():
         verb = action.split(":", 1)[1]
         assert verb.startswith(READ_PREFIXES) or action in ALLOWED_OTHER, action
+
+
+AZURE_ROLE = POLICY.parent / "azure-scanner-role.json"
+
+
+def test_azure_role_matches_the_checks_and_only_reads():
+    role = json.loads(AZURE_ROLE.read_text())
+    declared = {p for c in checks_for("azure") for p in c.permissions}
+    assert declared, "Azure checks should be registered"
+    assert set(role["Actions"]) == declared
+    assert all(a.endswith("/read") for a in role["Actions"])
+    assert role["DataActions"] == [] and role["NotActions"] == []

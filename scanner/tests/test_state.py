@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import boto3
 import pytest
@@ -76,3 +77,44 @@ def test_s3_key_and_prefix():
     assert "subnet-1" in load_state_ids(["s3://tfstate/live/"], session)
     with pytest.raises(ValueError, match="no .tfstate files"):
         load_state_ids(["s3://tfstate/other/"], session)
+
+
+class _Blob:
+    def __init__(self, text):
+        self.text = text
+
+    def readall(self):
+        return self.text.encode()
+
+
+class _Container:
+    blobs = {
+        "env/prod.tfstate": json.dumps(STATE),
+        "env/prod.tfstate.backup": "x",
+        "env/notes.md": "x",
+    }
+
+    def __init__(self, account_url, container, credential=None):
+        assert account_url == "https://acct.blob.core.windows.net"
+        assert container == "tfstate"
+        assert credential == "cred"
+
+    def list_blobs(self, name_starts_with=None):
+        return [SimpleNamespace(name=n) for n in self.blobs if n.startswith(name_starts_with or "")]
+
+    def download_blob(self, name):
+        return _Blob(self.blobs[name])
+
+
+def test_azure_blob_key_and_prefix(monkeypatch):
+    import azure.storage.blob
+
+    monkeypatch.setattr(azure.storage.blob, "ContainerClient", _Container)
+    url = "https://acct.blob.core.windows.net/tfstate/"
+    assert "subnet-1" in load_state_ids([url + "env/prod.tfstate"], azure_credential="cred")
+    assert "subnet-1" in load_state_ids([url + "env/"], azure_credential="cred")
+    assert "subnet-1" in load_state_ids([url], azure_credential="cred")
+    with pytest.raises(ValueError, match="needs Azure credentials"):
+        load_state_ids([url])
+    with pytest.raises(ValueError, match="no .tfstate files"):
+        load_state_ids([url + "other/"], azure_credential="cred")

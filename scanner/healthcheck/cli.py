@@ -159,22 +159,55 @@ def scan_aws(
     default=None,
     help="Scan only this resource group (or AZURE_RESOURCE_GROUP); needs Reader on it only.",
 )
+@click.option(
+    "--state",
+    "states",
+    multiple=True,
+    metavar="PATH_OR_BLOB_URL",
+    help="Terraform state to measure coverage by resource ID instead of the managed_by tag: a "
+    ".tfstate file, a folder, or https://ACCOUNT.blob.core.windows.net/CONTAINER/key (or "
+    ".../CONTAINER/prefix/). Repeat for more. Read only; only resource IDs are kept.",
+)
+@click.option(
+    "--ignore",
+    multiple=True,
+    metavar="ID_GLOB",
+    help="Leave resources whose ID matches this glob (any case) out of the inventory. Repeat for "
+    "more.",
+)
 @_output_options
 def scan_azure(
-    subscription_id, resource_group, output_dir, formats, show_ids, only, fail_on
+    subscription_id,
+    resource_group,
+    states,
+    ignore,
+    output_dir,
+    formats,
+    show_ids,
+    only,
+    fail_on,
 ) -> None:
     """Scan an Azure subscription, or one resource group in it."""
     from healthcheck.azure import build_context
+    from healthcheck.azure.checks import IDENTITY_NOTE
+    from healthcheck.state import load_state_ids
 
     import_checks("azure")
     try:
         ctx = build_context(subscription_id, resource_group)
     except Exception as exc:  # shown as a clean CLI error
         raise click.ClickException(redact(f"Azure sign-in failed: {exc}")) from None
+    ctx.ignore = tuple(ignore)
+    if states:
+        try:
+            ctx.state_ids = load_state_ids(states, azure_credential=ctx.credential)
+        except Exception as exc:  # shown as a clean CLI error
+            raise click.ClickException(redact(f"Reading Terraform state failed: {exc}")) from None
     scope = f"Azure subscription {subscription_id}"
     if resource_group:
         scope += f", resource group {resource_group}"
     result = run_scan("azure", ctx, scope, [], tuple(only))
+    result.notes.append(IDENTITY_NOTE)
     _finish(result, output_dir, formats, show_ids, fail_on)
 
 

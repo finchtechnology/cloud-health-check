@@ -64,6 +64,7 @@ class ScanResult:
     findings: list[Finding] = field(default_factory=list)
     coverage: Coverage | None = None
     errors: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # what this scan can't cover, and why
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def sorted_findings(self) -> list[Finding]:

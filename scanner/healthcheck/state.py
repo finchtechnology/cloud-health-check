@@ -4,8 +4,8 @@ Only resource identifiers are kept: the id and arn attributes of each managed re
 Attributes that point at other resources (vpc_id, role_arn) are skipped, so a console-built VPC
 doesn't count as managed because a Terraform subnet refers to it. The rest of the state, which
 can hold secrets, is never stored, printed or written. Sources are read-only: a local file or
-folder, or an S3 object or prefix (s3://bucket/key or s3://bucket/prefix/). Azure Blob sources
-arrive with the Azure checks.
+folder, an S3 object or prefix (s3://bucket/key or s3://bucket/prefix/), or an Azure Blob or
+prefix (https://ACCOUNT.blob.core.windows.net/CONTAINER/key, or .../CONTAINER/prefix/).
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 _ID_KEYS = ("id", "arn")
 
@@ -70,7 +71,31 @@ def _s3(uri: str, session: Any) -> Iterable[tuple[str, str]]:
         yield f"s3://{bucket}/{k}", body
 
 
-def load_state_ids(sources: Iterable[str], aws_session: Any = None) -> set[str]:
+def _azure_blob(url: str, credential: Any) -> Iterable[tuple[str, str]]:
+    from azure.storage.blob import ContainerClient
+
+    parsed = urlparse(url)
+    container, _, key = parsed.path.lstrip("/").partition("/")
+    if not container:
+        raise ValueError(f"{url}: give at least the container")
+    client = ContainerClient(f"{parsed.scheme}://{parsed.netloc}", container, credential=credential)
+    if key and not key.endswith("/"):
+        names = [key]
+    else:
+        names = [b.name for b in client.list_blobs(name_starts_with=key or None)]
+        names = [n for n in names if n.endswith(".tfstate")]
+    for name in names:
+        text = client.download_blob(name).readall().decode("utf-8")
+        yield f"{parsed.netloc}/{container}/{name}", text
+
+
+def _is_azure_blob(source: str) -> bool:
+    return source.startswith("https://") and ".blob." in urlparse(source).netloc
+
+
+def load_state_ids(
+    sources: Iterable[str], aws_session: Any = None, azure_credential: Any = None
+) -> set[str]:
     """All resource identifiers in the given state sources; ValueError on an unreadable one."""
     ids: set[str] = set()
     for source in sources:
@@ -78,6 +103,10 @@ def load_state_ids(sources: Iterable[str], aws_session: Any = None) -> set[str]:
             if aws_session is None:
                 raise ValueError(f"{source}: S3 state needs AWS credentials")
             documents = _s3(source, aws_session)
+        elif _is_azure_blob(source):
+            if azure_credential is None:
+                raise ValueError(f"{source}: Azure Blob state needs Azure credentials")
+            documents = _azure_blob(source, azure_credential)
         else:
             path = Path(source)
             if not path.exists():
