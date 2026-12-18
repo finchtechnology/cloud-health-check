@@ -145,8 +145,9 @@ def scan_aws(
     result = run_scan("aws", ctx, f"AWS account {ctx.account_id}", list(regions), tuple(only))
     unreadable = sorted(set(ctx.cache.get("unreadable", [])))
     if unreadable:
+        count = "1 resource was" if len(unreadable) == 1 else f"{len(unreadable)} resources were"
         result.notes.append(
-            f"{len(unreadable)} resources were left out because their tags couldn't be read "
+            f"{count} left out because their tags couldn't be read "
             "(access denied, for example by an organization policy): "
             + ", ".join(unreadable)
             + ". Leave them out with --ignore if another team owns them."

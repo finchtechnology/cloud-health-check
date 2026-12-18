@@ -20,7 +20,7 @@ Checks run: COV-01, EXP-01, EXP-02, HYG-01, HYG-02, HYG-03, IAM-01, IAM-02
 
 ### Not covered by this scan
 
-- 1 resources were left out because their tags couldn't be read (access denied, for example by an organization policy): iam:role pluralsight-labs-limit-concurrency-function-role. Leave them out with --ignore if another team owns them.
+- 1 resource was left out because its tags couldn't be read (access denied by an organization policy): an IAM role the sandbox platform owns (name withheld in this sample).
 
 ## Not in code
 
