@@ -1,0 +1,30 @@
+name: plan-aws
+
+# Checks remediation/terraform/aws (fmt, validate, tflint, Checkov) on pull requests that touch it
+# or the function and, while a sandbox is live, posts the plan as a comment. Uses the shared
+# workflow from infra-pipelines.
+
+on:
+  pull_request:
+    paths:
+      - remediation/terraform/aws/**
+      - remediation/aws/lambda/remediate.py
+      - .github/workflows/plan-aws.yml
+      - .tflint.hcl
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: plan-aws-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  remediation:
+    uses: finchtechnology/infra-pipelines/.github/workflows/terraform-plan.yml@v1
+    with:
+      stack: remediation/terraform/aws
+      cloud: aws

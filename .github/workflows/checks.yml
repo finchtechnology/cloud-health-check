@@ -3,7 +3,7 @@ name: checks
 # Runs on every pull request and push to main, with no cloud access: the scanner's lint and tests
 # (moto for AWS, stubbed clients for Azure), shellcheck and the script tests, the ID check that keeps
 # account, subscription and tenant IDs out of the repo (sample reports included), and fmt,
-# validate and the mocked terraform tests of every stack (the scanner role now, remediation later).
+# validate and the mocked terraform tests of every stack, and the remediation function's tests.
 # tflint and Checkov run in the plan workflows.
 
 on:
@@ -43,6 +43,29 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: python -m pip install -e '.[dev]'
+
+      - name: ruff
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: pytest
+        run: pytest -q
+
+  remediation-aws:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: remediation/aws/lambda
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14" # the Lambda runtime
 
       - name: Install
         run: python -m pip install -e '.[dev]'

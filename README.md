@@ -36,12 +36,22 @@ Azure checks: code coverage (COV-01), untagged resources (HYG-01), storage accou
 
 The scanner only reads. [docs/permissions.md](docs/permissions.md) lists the actions each check needs. On AWS, [scanner/terraform/aws-scanner-role](scanner/terraform/aws-scanner-role) creates a role with exactly those; on Azure, Reader works, or the custom role in [docs/policies/azure-scanner-role.json](docs/policies/azure-scanner-role.json) grants exactly what the checks use.
 
+## Remediation (work in progress)
+
+Event-driven functions that catch risky changes as they happen. On AWS, CloudTrail and EventBridge send bucket and EC2 changes to a Lambda function ([remediation/aws/lambda/remediate.py](remediation/aws/lambda/remediate.py)) with three fixes:
+
+- **public-access:** a bucket created or changed without all four Block Public Access settings gets them back
+- **open-admin:** a security group rule opening SSH or RDP to `0.0.0.0/0` or `::/0` is revoked
+- **needs-owner:** a new bucket, instance or volume with no tags besides `Name` is tagged `needs-owner=true`
+
+It runs in `notify` mode by default: it logs each finding as JSON and publishes it to an SNS topic, and its role can only read. `enforce` mode fixes too, and only then gets the write permissions. Resources tagged `managed_by = Terraform` and changes made by the deploy pipeline are left alone. [remediation/terraform/aws](remediation/terraform/aws) deploys it through the pipeline. The Azure function is in progress.
+
 ## Repo layout
 
 ```
 scanner/        Python CLI (healthcheck), tests with moto and stubbed Azure clients,
                 and a Terraform module for the read-only scanner role
-remediation/    event-driven fixes for AWS and Azure (coming)
+remediation/    event-driven fixes: AWS Lambda and its Terraform (Azure coming)
 sample-report/  sanitized reports (coming)
 scripts/        redact.sh and check-ids.sh keep account, subscription and tenant IDs out of the repo
 ```
