@@ -19,6 +19,10 @@ What is left in the "after" report, and why:
 - **Root account without MFA (critical):** only the account owner can fix this, in the console. Terraform can't.
 - **Two resources not in code:** a role and a function from the sandbox platform's own CloudFormation stack. Like resources a platform team owns in a client account, they are reported, not imported. The refactored stack also adds three resources of its own, which is why the total grows from 11 to 14.
 
+## Remediation
+
+[aws/remediation.md](aws/remediation.md): the remediation function's log lines from the same session, in notify mode and then in enforce mode.
+
 ## How they were made
 
 ```sh
