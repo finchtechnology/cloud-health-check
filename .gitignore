@@ -35,3 +35,6 @@ CLAUDE.local.md
 # Scan output: reports go in sample-report/ only after scripts/redact.sh and review
 /report/
 /scanner/report/
+
+# Lambda package built by Terraform's archive provider
+.build/

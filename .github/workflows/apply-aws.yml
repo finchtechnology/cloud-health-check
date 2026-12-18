@@ -1,0 +1,25 @@
+name: apply-aws
+
+# Applies remediation/terraform/aws when a change to it or the function reaches main, behind the
+# `sandbox` environment (a required reviewer approves each run). Run it from the Actions tab to
+# apply main again. Uses the shared workflow from infra-pipelines, which skips with a notice when
+# no sandbox is live.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - remediation/terraform/aws/**
+      - remediation/aws/lambda/remediate.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  remediation:
+    uses: finchtechnology/infra-pipelines/.github/workflows/terraform-apply.yml@v1
+    with:
+      stack: remediation/terraform/aws
+      environment: sandbox
