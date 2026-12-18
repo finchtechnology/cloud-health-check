@@ -2,18 +2,27 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 import boto3
 
 
 @dataclass
 class AwsContext:
-    """What every AWS check gets: a session, the account and the regions to scan."""
+    """What every AWS check gets: a session, the account and the regions to scan.
+
+    state_ids holds the resource IDs and ARNs from the Terraform state files the scan was given
+    (None when it was given none); ignore holds glob patterns of ARNs to leave out of the
+    inventory. cache lets checks share work, such as the resource inventory.
+    """
 
     session: boto3.Session
     account_id: str
     regions: list[str]
+    state_ids: set[str] | None = None
+    ignore: tuple[str, ...] = ()
+    cache: dict[str, Any] = field(default_factory=dict)
 
     def client(self, service: str, region: str | None = None):
         return self.session.client(service, region_name=region or self.regions[0])
