@@ -1,6 +1,6 @@
 # cloud-health-check
 
-A read-only scanner that reports how much of an AWS account or Azure subscription is managed by Terraform, and what is risky, plus event-driven functions that catch risky changes in seconds and, once approved, fix them. Built and run in a sandbox on both clouds; the real reports are in [sample-report](sample-report).
+A read-only scanner that reports how much of an AWS account or Azure subscription is managed by Terraform, and what is risky, plus event-driven functions that catch risky changes in seconds and, once approved, fix them. Built and run in a sandbox on both clouds; the real reports are in [sample-report](sample-report), and the write-up is on our site: [Cloud Health Check](https://finchtechsolutions.com/cloud-health-check).
 
 ## Problem
 
