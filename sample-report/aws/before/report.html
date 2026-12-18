@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud health check: AWS</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2328; line-height: 1.5; }
+  h1 { margin-bottom: .25rem; }
+  .meta { color: #59636e; margin-top: 0; }
+  .summary { border: 1px solid #d1d9e0; border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  .coverage { font-size: 2.5rem; font-weight: 700; margin: 0; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
+  th, td { border: 1px solid #d1d9e0; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  code { font-size: .9em; word-break: break-all; }
+  .sev { display: inline-block; padding: 0 .5rem; border-radius: 1rem; font-size: .85rem; font-weight: 600; }
+  .sev-critical { background: #ffebe9; color: #82071e; }
+  .sev-high { background: #fff1e5; color: #953800; }
+  .sev-medium { background: #fff8c5; color: #7d4e00; }
+  .sev-low { background: #ddf4ff; color: #0a3069; }
+  .sev-info { background: #f6f8fa; color: #59636e; }
+  .page-break { break-after: page; }
+</style>
+</head>
+<body>
+<h1>Cloud health check: AWS</h1>
+<p class="meta">Scope: AWS account 000000000000 (us-east-1). Generated 2026-12-18 18:04 UTC by cloud-health-check 0.1.0, read-only.</p>
+
+<section class="summary page-break">
+  <h2>Summary</h2>
+  <p class="coverage">9% in code</p>
+  <p>1 of 11 resources managed by Terraform, measured by the managed_by = Terraform tag.</p>
+  <table>
+    <tr><th>Severity</th><th>Findings</th></tr>
+    <tr><td><span class="sev sev-critical">Critical</span></td><td>1</td></tr>
+    <tr><td><span class="sev sev-high">High</span></td><td>2</td></tr>
+    <tr><td><span class="sev sev-medium">Medium</span></td><td>0</td></tr>
+    <tr><td><span class="sev sev-low">Low</span></td><td>8</td></tr>
+    <tr><td><span class="sev sev-info">Info</span></td><td>0</td></tr>
+  </table>
+  <p>Checks run: COV-01, EXP-01, EXP-02, HYG-01, HYG-02, HYG-03, IAM-01, IAM-02</p>
+  <h3>Not covered by this scan</h3>
+  <ul>
+    <li>1 resource was left out because its tags couldn&#39;t be read (access denied by an organization policy): an IAM role the sandbox platform owns (name withheld in this sample).</li>
+  </ul>
+</section>
+
+<h2>Not in code</h2>
+<p>Resources built outside Terraform:</p>
+<ul>
+  <li><code>arn:aws:ec2:us-east-1:000000000000:instance/i-01367d5088b77559a</code></li>
+  <li><code>arn:aws:ec2:us-east-1:000000000000:internet-gateway/igw-0dfdd0246c7816c4f</code></li>
+  <li><code>arn:aws:ec2:us-east-1:000000000000:security-group/sg-0d2d9467fee50b359</code></li>
+  <li><code>arn:aws:ec2:us-east-1:000000000000:subnet/subnet-003ac604ed63e314c</code></li>
+  <li><code>arn:aws:ec2:us-east-1:000000000000:subnet/subnet-0fb6d0587666d0793</code></li>
+  <li><code>arn:aws:ec2:us-east-1:000000000000:vpc/vpc-0f20cefefe64f22ed</code></li>
+  <li><code>arn:aws:iam::000000000000:role/cfst-1449-d68b00a67619a650ba0ae09f029e38-LambdaRole-a2BJOVcZeHPz</code></li>
+  <li><code>arn:aws:iam::000000000000:role/clickops-app-role</code></li>
+  <li><code>arn:aws:lambda:us-east-1:000000000000:function:cfst-1449-d68b00a67619a650ba0ae09f029-InitFunction-0KhHSVFGvcoj</code></li>
+  <li><code>arn:aws:s3:::finch-clickops-c0825eb6</code></li>
+</ul>
+
+<h2>Findings</h2>
+<h3><span class="sev sev-critical">Critical</span> 1</h3>
+<table>
+  <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
+  <tr><td>IAM-02</td><td><strong>Root account without MFA</strong>: The root user has no MFA device.</td><td><code>arn:aws:iam::000000000000:root</code></td><td>Add an MFA device (a hardware key or passkey) to the root user.</td></tr>
+</table>
+<h3><span class="sev sev-high">High</span> 2</h3>
+<table>
+  <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
+  <tr><td>EXP-01</td><td><strong>S3 bucket without Block Public Access</strong>: Off for this bucket and the account: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets.</td><td><code>arn:aws:s3:::finch-clickops-c0825eb6</code></td><td>Turn on all four Block Public Access settings for the account, or at least for the bucket; serve public content through CloudFront instead.</td></tr>
+  <tr><td>EXP-02</td><td><strong>SSH or RDP open to the internet</strong>: clickops-app allows SSH (22) from 0.0.0.0/0.</td><td><code>arn:aws:ec2:us-east-1:000000000000:security-group/sg-0d2d9467fee50b359</code> (us-east-1)</td><td>Remove the rule; reach instances through Session Manager, or allow only known address ranges.</td></tr>
+</table>
+<h3><span class="sev sev-low">Low</span> 8</h3>
+<table>
+  <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: ec2:instance i-01367d5088b77559a has no tags besides Name, so its owner, environment and cost are unknown.</td><td><code>arn:aws:ec2:us-east-1:000000000000:instance/i-01367d5088b77559a</code> (us-east-1)</td><td>Tag it with at least owner, environment and managed_by (default_tags in Terraform).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: ec2:internet-gateway igw-0dfdd0246c7816c4f has no tags besides Name, so its owner, environment and cost are unknown.</td><td><code>arn:aws:ec2:us-east-1:000000000000:internet-gateway/igw-0dfdd0246c7816c4f</code> (us-east-1)</td><td>Tag it with at least owner, environment and managed_by (default_tags in Terraform).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: ec2:security-group sg-0d2d9467fee50b359 has no tags besides Name, so its owner, environment and cost are unknown.</td><td><code>arn:aws:ec2:us-east-1:000000000000:security-group/sg-0d2d9467fee50b359</code> (us-east-1)</td><td>Tag it with at least owner, environment and managed_by (default_tags in Terraform).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: ec2:subnet subnet-003ac604ed63e314c has no tags besides Name, so its owner, environment and cost are unknown.</td><td><code>arn:aws:ec2:us-east-1:000000000000:subnet/subnet-003ac604ed63e314c</code> (us-east-1)</td><td>Tag it with at least owner, environment and managed_by (default_tags in Terraform).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: ec2:subnet subnet-0fb6d0587666d0793 has no tags besides Name, so its owner, environment and cost are unknown.</td><td><code>arn:aws:ec2:us-east-1:000000000000:subnet/subnet-0fb6d0587666d0793</code> (us-east-1)</td><td>Tag it with at least owner, environment and managed_by (default_tags in Terraform).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: ec2:vpc vpc-0f20cefefe64f22ed has no tags besides Name, so its owner, environment and cost are unknown.</td><td><code>arn:aws:ec2:us-east-1:000000000000:vpc/vpc-0f20cefefe64f22ed</code> (us-east-1)</td><td>Tag it with at least owner, environment and managed_by (default_tags in Terraform).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: iam:role clickops-app-role has no tags besides Name, so its owner, environment and cost are unknown.</td><td><code>arn:aws:iam::000000000000:role/clickops-app-role</code> (global)</td><td>Tag it with at least owner, environment and managed_by (default_tags in Terraform).</td></tr>
+  <tr><td>HYG-01</td><td><strong>Untagged resource</strong>: s3:bucket finch-clickops-c0825eb6 has no tags besides Name, so its owner, environment and cost are unknown.</td><td><code>arn:aws:s3:::finch-clickops-c0825eb6</code> (global)</td><td>Tag it with at least owner, environment and managed_by (default_tags in Terraform).</td></tr>
+</table>
+</body>
+</html>
