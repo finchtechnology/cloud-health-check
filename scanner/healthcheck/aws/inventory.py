@@ -5,6 +5,10 @@ groups, internet gateways, instances, volumes, Elastic IPs, Lambda functions (pe
 buckets, IAM roles and IAM users (global). AWS-made defaults are left out: the default VPC and its
 subnets and internet gateway, default security groups, service-linked and reserved roles, and
 instances' root volumes (Terraform manages them through the instance).
+
+Resources matched by --ignore are dropped before their tags are read. A resource whose tags can't be
+read (access denied, for example by an organization policy) is left out and listed in
+ctx.cache["unreadable"], so the report can say so instead of the whole check failing.
 """
 
 from __future__ import annotations
@@ -51,6 +55,24 @@ class Resource:
 
 def _tags(items: list[dict] | None) -> dict[str, str]:
     return {t["Key"]: t.get("Value", "") for t in items or []}
+
+
+DENIED = {"AccessDenied", "AccessDeniedException", "UnauthorizedOperation"}
+
+
+def _ignored(ctx: AwsContext, arn: str) -> bool:
+    return any(fnmatch(arn, pattern) for pattern in ctx.ignore)
+
+
+def _read_tags(ctx: AwsContext, label: str, read) -> dict[str, str] | None:
+    """Tags from read(), or None (and the resource noted as unreadable) when access is denied."""
+    try:
+        return read()
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] not in DENIED:
+            raise
+        ctx.cache.setdefault("unreadable", []).append(label)
+        return None
 
 
 def _paged(client, operation: str, key: str, **kwargs) -> list[dict]:
@@ -114,7 +136,15 @@ def _lambda(ctx: AwsContext, region: str) -> list[Resource]:
     client = ctx.client("lambda", region)
     found = []
     for fn in _paged(client, "list_functions", "Functions"):
-        tags = client.list_tags(Resource=fn["FunctionArn"]).get("Tags", {})
+        if _ignored(ctx, fn["FunctionArn"]):
+            continue
+        tags = _read_tags(
+            ctx,
+            f"lambda:function {fn['FunctionName']}",
+            lambda fn=fn: client.list_tags(Resource=fn["FunctionArn"]).get("Tags", {}),
+        )
+        if tags is None:
+            continue
         found.append(
             Resource(
                 fn["FunctionArn"],
@@ -133,13 +163,21 @@ def _s3(ctx: AwsContext) -> list[Resource]:
     found = []
     for b in s3.list_buckets().get("Buckets", []):
         name = b["Name"]
-        try:
-            tags = _tags(s3.get_bucket_tagging(Bucket=name).get("TagSet"))
-        except ClientError as exc:
-            if exc.response["Error"]["Code"] != "NoSuchTagSet":
-                raise
-            tags = {}
         arn = f"arn:aws:s3:::{name}"
+        if _ignored(ctx, arn):
+            continue
+
+        def read(name=name) -> dict[str, str]:
+            try:
+                return _tags(s3.get_bucket_tagging(Bucket=name).get("TagSet"))
+            except ClientError as exc:
+                if exc.response["Error"]["Code"] != "NoSuchTagSet":
+                    raise
+                return {}
+
+        tags = _read_tags(ctx, f"s3:bucket {name}", read)
+        if tags is None:
+            continue
         found.append(
             Resource(arn, "s3:bucket", name, b.get("BucketRegion", "global"), tags, (arn, name))
         )
@@ -152,7 +190,15 @@ def _iam(ctx: AwsContext) -> list[Resource]:
     for role in _paged(iam, "list_roles", "Roles"):
         if role["Path"].startswith(("/aws-service-role/", "/aws-reserved/")):
             continue
-        tags = _tags(iam.list_role_tags(RoleName=role["RoleName"]).get("Tags"))
+        if _ignored(ctx, role["Arn"]):
+            continue
+        tags = _read_tags(
+            ctx,
+            f"iam:role {role['RoleName']}",
+            lambda role=role: _tags(iam.list_role_tags(RoleName=role["RoleName"]).get("Tags")),
+        )
+        if tags is None:
+            continue
         found.append(
             Resource(
                 role["Arn"],
@@ -164,7 +210,15 @@ def _iam(ctx: AwsContext) -> list[Resource]:
             )
         )
     for user in _paged(iam, "list_users", "Users"):
-        tags = _tags(iam.list_user_tags(UserName=user["UserName"]).get("Tags"))
+        if _ignored(ctx, user["Arn"]):
+            continue
+        tags = _read_tags(
+            ctx,
+            f"iam:user {user['UserName']}",
+            lambda user=user: _tags(iam.list_user_tags(UserName=user["UserName"]).get("Tags")),
+        )
+        if tags is None:
+            continue
         found.append(
             Resource(
                 user["Arn"],
@@ -185,7 +239,5 @@ def inventory(ctx: AwsContext) -> list[Resource]:
         for region in ctx.regions:
             found += _ec2(ctx, region) + _lambda(ctx, region)
         found += _s3(ctx) + _iam(ctx)
-        ctx.cache["inventory"] = [
-            r for r in found if not any(fnmatch(r.arn, pattern) for pattern in ctx.ignore)
-        ]
+        ctx.cache["inventory"] = [r for r in found if not _ignored(ctx, r.arn)]
     return ctx.cache["inventory"]

@@ -318,3 +318,41 @@ def test_bad_state_is_a_clean_error(env, tmp_path):
     )
     assert res.exit_code == 1
     assert "Reading Terraform state failed" in res.output
+
+
+def _patch_iam(env, monkeypatch, **methods):
+    """Make every IAM client the checks create use these methods (clients aren't cached)."""
+    make = env.client
+
+    def client(service, region=None):
+        c = make(service, region)
+        if service == "iam":
+            for name, fn in methods.items():
+                setattr(c, name, fn)
+        return c
+
+    monkeypatch.setattr(env, "client", client)
+
+
+def test_denied_tag_reads_are_noted_not_fatal(env, monkeypatch):
+    """An organization policy can deny tag reads on resources another team owns."""
+    from botocore.exceptions import ClientError
+
+    def deny(**kwargs):
+        raise ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "explicit deny"}}, "ListUserTags"
+        )
+
+    _patch_iam(env, monkeypatch, list_user_tags=deny)
+    types = _types(env)
+    assert "iam:user" not in types and "iam:role" in types
+    assert env.cache["unreadable"] and env.cache["unreadable"][0].startswith("iam:user ")
+
+
+def test_ignored_resources_are_never_read(env, monkeypatch):
+    def boom(**kwargs):
+        raise AssertionError("an ignored resource's tags were read")
+
+    _patch_iam(env, monkeypatch, list_user_tags=boom)
+    env.ignore = ("arn:aws:iam::*:user/*",)
+    assert "iam:user" not in _types(env)
