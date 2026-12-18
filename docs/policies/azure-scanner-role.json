@@ -1,0 +1,20 @@
+{
+  "Name": "Cloud Health Check Reader",
+  "IsCustom": true,
+  "Description": "Read-only access for cloud-health-check scans: exactly the actions its Azure checks use.",
+  "Actions": [
+    "Microsoft.Compute/disks/read",
+    "Microsoft.Network/networkSecurityGroups/read",
+    "Microsoft.Network/publicIPAddresses/read",
+    "Microsoft.Resources/subscriptions/resourceGroups/read",
+    "Microsoft.Resources/subscriptions/resourceGroups/resources/read",
+    "Microsoft.Resources/subscriptions/resources/read",
+    "Microsoft.Storage/storageAccounts/read"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/SUBSCRIPTION_ID"
+  ]
+}

@@ -51,6 +51,14 @@
 {% endfor %}
   </ul>
 {% endif %}
+{% if r.notes %}
+  <h3>Not covered by this scan</h3>
+  <ul>
+{% for n in r.notes %}
+    <li>{{ n }}</li>
+{% endfor %}
+  </ul>
+{% endif %}
 </section>
 
 {% if r.coverage and r.coverage.unmanaged %}

@@ -23,13 +23,18 @@ healthcheck scan aws --state s3://my-state-bucket/live/ --output-dir ../report
 
 # Azure: signs in with DefaultAzureCredential (for example after `az login`)
 healthcheck scan azure --subscription-id "$AZURE_SUBSCRIPTION_ID" --resource-group my-rg --output-dir ../report
+# exact coverage from Terraform state instead of tags
+healthcheck scan azure --subscription-id "$AZURE_SUBSCRIPTION_ID" \
+  --state https://mystateaccount.blob.core.windows.net/tfstate/ --output-dir ../report
 ```
 
 Reports (`report.md`, `report.html`) open with a summary page: code coverage, then findings by severity. Account, subscription and tenant IDs are redacted unless you pass `--show-ids`. `--fail-on high` exits with status 2 when a finding is high or critical, for use in CI. `healthcheck checks aws` lists the checks.
 
-AWS checks: code coverage (COV-01, the lead finding), untagged resources (HYG-01), access keys older than 90 days (IAM-01), root user without MFA or with keys (IAM-02), S3 Block Public Access (EXP-01), SSH or RDP open to the internet (EXP-02), unattached EBS volumes (HYG-02) and unused Elastic IPs (HYG-03). Azure checks are in progress.
+AWS checks: code coverage (COV-01, the lead finding), untagged resources (HYG-01), access keys older than 90 days (IAM-01), root user without MFA or with keys (IAM-02), S3 Block Public Access (EXP-01), SSH or RDP open to the internet (EXP-02), unattached EBS volumes (HYG-02) and unused Elastic IPs (HYG-03).
 
-The scanner only reads. [docs/permissions.md](docs/permissions.md) lists the actions each check needs; [scanner/terraform/aws-scanner-role](scanner/terraform/aws-scanner-role) creates a role with exactly those.
+Azure checks: code coverage (COV-01), untagged resources (HYG-01), storage accounts allowing anonymous blob access (EXP-01), NSG rules with SSH or RDP open to the internet (EXP-02), unattached managed disks (HYG-02) and unused public IPs (HYG-03). They use Azure Resource Manager and the per-service SDKs, not Resource Graph. Entra ID identity checks are out of reach of a Reader, and each Azure report says so.
+
+The scanner only reads. [docs/permissions.md](docs/permissions.md) lists the actions each check needs. On AWS, [scanner/terraform/aws-scanner-role](scanner/terraform/aws-scanner-role) creates a role with exactly those; on Azure, Reader works, or the custom role in [docs/policies/azure-scanner-role.json](docs/policies/azure-scanner-role.json) grants exactly what the checks use.
 
 ## Repo layout
 

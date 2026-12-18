@@ -29,6 +29,14 @@ Checks run: {{ r.checks_run | join(", ") if r.checks_run else "none" }}
 {% endfor %}
 
 {% endif %}
+{% if r.notes %}
+### Not covered by this scan
+
+{% for n in r.notes %}
+- {{ n }}
+{% endfor %}
+
+{% endif %}
 {% if r.coverage and r.coverage.unmanaged %}
 ## Not in code
 

@@ -33,4 +33,29 @@ State can hold secrets. The scanner keeps only each managed resource's `id` and 
 
 ## Azure
 
-Reader on the scanned resource group, or on the subscription for a subscription-wide scan. The per-check table arrives with the Azure checks.
+Assign the built-in **Reader** role on the scanned resource group, or on the subscription for a subscription-wide scan. Reader grants far more than the scan uses; for exactly what it uses, create the custom role in [policies/azure-scanner-role.json](policies/azure-scanner-role.json) (replace `SUBSCRIPTION_ID` in `AssignableScopes`) and assign that instead. A test keeps the role and the checks in step and fails if the role holds anything but `read` actions.
+
+The scanner lists resources through Azure Resource Manager and each service's SDK (storage, network, compute), not Azure Resource Graph, so it also works where Resource Graph isn't available.
+
+| Check | What it finds | Severity | Actions |
+| --- | --- | --- | --- |
+| COV-01 | Code coverage: share of resources managed by Terraform (lead finding) | Info | `Microsoft.Resources/subscriptions/resourceGroups/read`, `Microsoft.Resources/subscriptions/resourceGroups/resources/read` (one resource group) or `Microsoft.Resources/subscriptions/resources/read` (subscription) |
+| HYG-01 | Resources with no tags | Low | Same as COV-01 (shares its inventory) |
+| EXP-01 | Storage accounts that allow anonymous blob access (`allow_blob_public_access`) | High | `Microsoft.Storage/storageAccounts/read` |
+| EXP-02 | NSG rules allowing SSH (22) or RDP (3389) inbound from `*`, `Internet`, `0.0.0.0/0` or `::/0`, port ranges and lists included | High | `Microsoft.Network/networkSecurityGroups/read` |
+| HYG-02 | Managed disks attached to nothing | Medium | `Microsoft.Compute/disks/read` |
+| HYG-03 | Public IP addresses associated with nothing | Low | `Microsoft.Network/publicIPAddresses/read` |
+
+Identity checks (IAM-01, IAM-02) have no Azure counterpart in the scanner: credentials and MFA live in Entra ID, which Reader on a subscription or resource group can't read. Every Azure report says so under "Not covered by this scan".
+
+### What code coverage counts
+
+The inventory is every top-level resource in scope, as Azure Resource Manager lists it; child resources such as subnets and NSG rules belong to their parent. It leaves out what Azure creates on its own: Network Watchers and their flow logs, and Application Insights smart detection rules. `--ignore ID_GLOB` (any case) leaves out more.
+
+A resource counts as managed when it carries a `managed_by = Terraform` tag (`ManagedBy` and `managed-by` work too, in any case). With `--state`, it counts as managed only if its resource ID appears in that state (compared in any case, since Azure APIs vary the case of IDs).
+
+### Reading Terraform state (optional)
+
+`--state` takes local `.tfstate` files or folders, or Azure Blob locations: `https://ACCOUNT.blob.core.windows.net/CONTAINER/key`, or `.../CONTAINER/prefix/` (or just the container) for every `.tfstate` under it. The scanning identity also needs **Storage Blob Data Reader** on that container or storage account (data action `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read`). The scanner signs in to Blob storage with the same `DefaultAzureCredential`, never with account keys.
+
+State can hold secrets. The scanner keeps only each managed resource's `id` and never writes or prints the rest.
