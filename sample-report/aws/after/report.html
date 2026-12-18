@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud health check: AWS</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2328; line-height: 1.5; }
+  h1 { margin-bottom: .25rem; }
+  .meta { color: #59636e; margin-top: 0; }
+  .summary { border: 1px solid #d1d9e0; border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  .coverage { font-size: 2.5rem; font-weight: 700; margin: 0; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
+  th, td { border: 1px solid #d1d9e0; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  code { font-size: .9em; word-break: break-all; }
+  .sev { display: inline-block; padding: 0 .5rem; border-radius: 1rem; font-size: .85rem; font-weight: 600; }
+  .sev-critical { background: #ffebe9; color: #82071e; }
+  .sev-high { background: #fff1e5; color: #953800; }
+  .sev-medium { background: #fff8c5; color: #7d4e00; }
+  .sev-low { background: #ddf4ff; color: #0a3069; }
+  .sev-info { background: #f6f8fa; color: #59636e; }
+  .page-break { break-after: page; }
+</style>
+</head>
+<body>
+<h1>Cloud health check: AWS</h1>
+<p class="meta">Scope: AWS account 000000000000 (us-east-1). Generated 2026-12-18 18:12 UTC by cloud-health-check 0.1.0, read-only.</p>
+
+<section class="summary page-break">
+  <h2>Summary</h2>
+  <p class="coverage">86% in code</p>
+  <p>12 of 14 resources managed by Terraform, measured by Terraform state.</p>
+  <table>
+    <tr><th>Severity</th><th>Findings</th></tr>
+    <tr><td><span class="sev sev-critical">Critical</span></td><td>1</td></tr>
+    <tr><td><span class="sev sev-high">High</span></td><td>0</td></tr>
+    <tr><td><span class="sev sev-medium">Medium</span></td><td>0</td></tr>
+    <tr><td><span class="sev sev-low">Low</span></td><td>0</td></tr>
+    <tr><td><span class="sev sev-info">Info</span></td><td>0</td></tr>
+  </table>
+  <p>Checks run: COV-01, EXP-01, EXP-02, HYG-01, HYG-02, HYG-03, IAM-01, IAM-02</p>
+  <h3>Not covered by this scan</h3>
+  <ul>
+    <li>1 resources were left out because their tags couldn&#39;t be read (access denied, for example by an organization policy): iam:role pluralsight-labs-limit-concurrency-function-role. Leave them out with --ignore if another team owns them.</li>
+  </ul>
+</section>
+
+<h2>Not in code</h2>
+<p>Resources built outside Terraform:</p>
+<ul>
+  <li><code>arn:aws:iam::000000000000:role/cfst-1449-d68b00a67619a650ba0ae09f029e38-LambdaRole-a2BJOVcZeHPz</code></li>
+  <li><code>arn:aws:lambda:us-east-1:000000000000:function:cfst-1449-d68b00a67619a650ba0ae09f029-InitFunction-0KhHSVFGvcoj</code></li>
+</ul>
+
+<h2>Findings</h2>
+<h3><span class="sev sev-critical">Critical</span> 1</h3>
+<table>
+  <tr><th>Check</th><th>Finding</th><th>Resource</th><th>Fix</th></tr>
+  <tr><td>IAM-02</td><td><strong>Root account without MFA</strong>: The root user has no MFA device.</td><td><code>arn:aws:iam::000000000000:root</code></td><td>Add an MFA device (a hardware key or passkey) to the root user.</td></tr>
+</table>
+</body>
+</html>
