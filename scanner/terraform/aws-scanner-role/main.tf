@@ -1,15 +1,9 @@
 # A read-only role for the scanner: exactly the actions in docs/policies/aws-scanner.json, plus read
-# access to one Terraform state bucket when state_bucket is set. Assume it before running
-# `healthcheck scan aws`, so the scan proves it needs nothing more.
-
-data "aws_caller_identity" "current" {}
+# access to one Terraform state bucket when state_bucket is set. Only the principals in
+# trusted_principal_arns can assume it. Assume it before running `healthcheck scan aws`, so the scan
+# proves it needs nothing more.
 
 data "aws_partition" "current" {}
-
-locals {
-  account_root = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root"
-  principals   = length(var.trusted_principal_arns) > 0 ? var.trusted_principal_arns : [local.account_root]
-}
 
 resource "aws_iam_role" "scanner" {
   name        = var.name
@@ -20,7 +14,7 @@ resource "aws_iam_role" "scanner" {
       Sid       = "AssumeForScans"
       Effect    = "Allow"
       Action    = "sts:AssumeRole"
-      Principal = { AWS = local.principals }
+      Principal = { AWS = var.trusted_principal_arns }
     }]
   })
   max_session_duration = var.max_session_hours * 3600

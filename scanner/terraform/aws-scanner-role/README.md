@@ -37,7 +37,6 @@ No modules.
 | [aws_iam_role.scanner](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role_policy.read](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_iam_role_policy.state](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
-| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
 | [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
 
 ## Inputs
@@ -48,7 +47,7 @@ No modules.
 | <a name="input_name"></a> [name](#input\_name) | Name of the scanner role. | `string` | `"healthcheck-scanner"` | no |
 | <a name="input_state_bucket"></a> [state\_bucket](#input\_state\_bucket) | S3 bucket holding Terraform state to read with --state. Null grants no state access. | `string` | `null` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Tags for the role. | `map(string)` | `{}` | no |
-| <a name="input_trusted_principal_arns"></a> [trusted\_principal\_arns](#input\_trusted\_principal\_arns) | IAM principals allowed to assume the role, such as the user or SSO role that runs the scan. Empty means any principal in this account that is itself allowed sts:AssumeRole on it. | `list(string)` | `[]` | no |
+| <a name="input_trusted_principal_arns"></a> [trusted\_principal\_arns](#input\_trusted\_principal\_arns) | IAM users or roles allowed to assume the role: the identity that runs the scan, such as an SSO role. Required, and the account root isn't accepted, because the role can read Lambda environment variables and the credential report. | `list(string)` | n/a | yes |
 
 ## Outputs
 
