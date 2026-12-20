@@ -4,7 +4,8 @@ name: checks
 # (moto for AWS, stubbed clients for Azure), shellcheck and the script tests, the ID check that keeps
 # account, subscription and tenant IDs out of the repo (sample reports included), and fmt,
 # validate and the mocked terraform tests of every stack, and the remediation functions' tests.
-# tflint and Checkov run in the plan workflows.
+# tflint and Checkov run here for the scanner's Terraform (it has no plan workflow), and in the plan
+# workflows for the remediation stacks.
 
 on:
   pull_request:
@@ -128,3 +129,43 @@ jobs:
             echo "::endgroup::"
           done
           [ "$found" -eq 1 ] || echo "No Terraform stacks yet."
+
+  scanner-terraform-lint:
+    name: tflint and Checkov (scanner Terraform)
+    runs-on: ubuntu-latest
+    env:
+      # Same versions as infra-pipelines' terraform-plan.yml: keep them in step.
+      TERRAFORM_VERSION: 1.17.3
+      TFLINT_VERSION: v0.60.0
+      CHECKOV_VERSION: 3.4.15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+
+      - name: tflint
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # tflint --init downloads rulesets from GitHub releases
+        run: |
+          set -euo pipefail
+          config="$GITHUB_WORKSPACE/.tflint.hcl"
+          tflint --init --config="$config"
+          for stack in scanner/terraform/*/; do
+            echo "::group::${stack}"
+            terraform -chdir="$stack" init -backend=false -input=false -no-color
+            tflint --chdir="$stack" --config="$config"
+            echo "::endgroup::"
+          done
+
+      - name: Checkov
+        run: |
+          set -euo pipefail
+          pipx install "checkov==${CHECKOV_VERSION}"
+          checkov --directory scanner/terraform --framework terraform --quiet --compact
