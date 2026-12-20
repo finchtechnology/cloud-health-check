@@ -19,6 +19,8 @@ Attach [policies/aws-scanner.json](policies/aws-scanner.json) to the role or use
 
 `iam:GenerateCredentialReport` is the one call that isn't a pure read: it asks IAM to build the account's credential report so it can be read. It changes no resource.
 
+`lambda:ListFunctions` returns each function's environment variables along with its name and ARN, and those often hold secrets. AWS has no list call that leaves them out. The scanner reads only the name and ARN, and never stores, prints or writes the rest. Anyone who can assume the scanning role can still read the variables, though, so limit who can assume it: set `trusted_principal_arns` on the [scanner role](../scanner/terraform/aws-scanner-role) to the user or role that runs the scan.
+
 ### What code coverage counts
 
 The inventory covers VPCs, subnets, security groups, internet gateways, EC2 instances, EBS volumes, Elastic IPs and Lambda functions in each scanned region, plus S3 buckets, IAM roles and IAM users. It leaves out what AWS creates on its own: the default VPC with its subnets and internet gateway, default security groups, service-linked and reserved roles, and instances' root volumes (managed through the instance). `--ignore ARN_GLOB` leaves out more, such as resources another team owns.
