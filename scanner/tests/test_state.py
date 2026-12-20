@@ -118,3 +118,60 @@ def test_azure_blob_key_and_prefix(monkeypatch):
         load_state_ids([url])
     with pytest.raises(ValueError, match="no .tfstate files"):
         load_state_ids([url + "other/"], azure_credential="cred")
+
+
+class _NoContainer:
+    def __init__(self, *args, **kwargs):
+        raise AssertionError("no request should be made to a non-Azure host")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://acct.blob.example.com/tfstate/prod.tfstate",
+        "https://acct.blob.core.windows.net.example.com/tfstate/prod.tfstate",
+        "https://acct.blob.core.windows.net@example.com/tfstate/prod.tfstate",
+        "https://user@acct.blob.core.windows.net/tfstate/prod.tfstate",
+        "https://acct.blob.core.windows.net:8443/tfstate/prod.tfstate",
+        "http://acct.blob.core.windows.net/tfstate/prod.tfstate",
+        "https://example.com/tfstate/prod.tfstate",
+    ],
+)
+def test_non_azure_blob_url_is_refused_before_any_request(monkeypatch, url):
+    import azure.storage.blob
+
+    monkeypatch.setattr(azure.storage.blob, "ContainerClient", _NoContainer)
+    with pytest.raises(ValueError, match="not a supported state location"):
+        load_state_ids([url], azure_credential="cred")
+
+
+@pytest.mark.parametrize(
+    ("url", "account_url"),
+    [
+        ("https://ACCT.Blob.Core.Windows.Net/tfstate/", "https://acct.blob.core.windows.net"),
+        (
+            "https://acct.blob.core.usgovcloudapi.net/tfstate/",
+            "https://acct.blob.core.usgovcloudapi.net",
+        ),
+        (
+            "https://acct.blob.core.chinacloudapi.cn/tfstate/",
+            "https://acct.blob.core.chinacloudapi.cn",
+        ),
+        (
+            "https://acct.z12.blob.storage.azure.net/tfstate/",
+            "https://acct.z12.blob.storage.azure.net",
+        ),
+    ],
+)
+def test_azure_blob_endpoints_in_every_cloud(monkeypatch, url, account_url):
+    import azure.storage.blob
+
+    seen = []
+
+    class _Recording(_Container):
+        def __init__(self, account_url, container, credential=None):
+            seen.append(account_url)
+
+    monkeypatch.setattr(azure.storage.blob, "ContainerClient", _Recording)
+    assert "subnet-1" in load_state_ids([url], azure_credential="cred")
+    assert seen == [account_url]

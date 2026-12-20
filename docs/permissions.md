@@ -58,7 +58,7 @@ A resource counts as managed when it carries a `managed_by = Terraform` tag (`Ma
 
 ### Reading Terraform state (optional)
 
-`--state` takes local `.tfstate` files or folders, or Azure Blob locations: `https://ACCOUNT.blob.core.windows.net/CONTAINER/key`, or `.../CONTAINER/prefix/` (or just the container) for every `.tfstate` under it. The scanning identity also needs **Storage Blob Data Reader** on that container or storage account (data action `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read`). The scanner signs in to Blob storage with the same `DefaultAzureCredential`, never with account keys.
+`--state` takes local `.tfstate` files or folders, or Azure Blob locations: `https://ACCOUNT.blob.core.windows.net/CONTAINER/key`, or `.../CONTAINER/prefix/` (or just the container) for every `.tfstate` under it. The scanning identity also needs **Storage Blob Data Reader** on that container or storage account (data action `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read`). The scanner signs in to Blob storage with the same `DefaultAzureCredential`, never with account keys. Because that sends an Azure access token, an https location is read only when its host is an Azure Blob endpoint (`*.blob.core.windows.net`, the US Government and China equivalents, or `*.blob.storage.azure.net`), with no user name or port. Any other URL is refused before a request is made.
 
 State can hold secrets. The scanner keeps only each managed resource's `id` and never writes or prints the rest.
 

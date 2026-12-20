@@ -6,6 +6,9 @@ doesn't count as managed because a Terraform subnet refers to it. The rest of th
 can hold secrets, is never stored, printed or written. Sources are read-only: a local file or
 folder, an S3 object or prefix (s3://bucket/key or s3://bucket/prefix/), or an Azure Blob or
 prefix (https://ACCOUNT.blob.core.windows.net/CONTAINER/key, or .../CONTAINER/prefix/).
+
+An https location is only read if its host is an Azure Blob endpoint, since the scanner sends it an
+Azure access token. Any other URL is refused before a request is made.
 """
 
 from __future__ import annotations
@@ -17,6 +20,15 @@ from typing import Any
 from urllib.parse import urlparse
 
 _ID_KEYS = ("id", "arn")
+
+# Blob endpoints in Azure public, US Government and China clouds, and Azure DNS zone endpoints
+# (ACCOUNT.zNN.blob.storage.azure.net).
+_BLOB_HOST_SUFFIXES = (
+    ".blob.core.windows.net",
+    ".blob.core.usgovcloudapi.net",
+    ".blob.core.chinacloudapi.cn",
+    ".blob.storage.azure.net",
+)
 
 
 def ids_from_state(document: dict[str, Any]) -> set[str]:
@@ -75,10 +87,11 @@ def _azure_blob(url: str, credential: Any) -> Iterable[tuple[str, str]]:
     from azure.storage.blob import ContainerClient
 
     parsed = urlparse(url)
+    host = parsed.hostname or ""
     container, _, key = parsed.path.lstrip("/").partition("/")
     if not container:
         raise ValueError(f"{url}: give at least the container")
-    client = ContainerClient(f"{parsed.scheme}://{parsed.netloc}", container, credential=credential)
+    client = ContainerClient(f"https://{host}", container, credential=credential)
     if key and not key.endswith("/"):
         names = [key]
     else:
@@ -86,11 +99,19 @@ def _azure_blob(url: str, credential: Any) -> Iterable[tuple[str, str]]:
         names = [n for n in names if n.endswith(".tfstate")]
     for name in names:
         text = client.download_blob(name).readall().decode("utf-8")
-        yield f"{parsed.netloc}/{container}/{name}", text
+        yield f"{host}/{container}/{name}", text
 
 
 def _is_azure_blob(source: str) -> bool:
-    return source.startswith("https://") and ".blob." in urlparse(source).netloc
+    """True for an https URL whose host is an Azure Blob endpoint, with no user, password or port,
+    so the Azure token only ever goes to Azure Storage."""
+    parsed = urlparse(source)
+    host = parsed.hostname or ""
+    return (
+        parsed.scheme == "https"
+        and parsed.netloc.lower() == host
+        and host.endswith(_BLOB_HOST_SUFFIXES)
+    )
 
 
 def load_state_ids(
@@ -107,6 +128,11 @@ def load_state_ids(
             if azure_credential is None:
                 raise ValueError(f"{source}: Azure Blob state needs Azure credentials")
             documents = _azure_blob(source, azure_credential)
+        elif "://" in source:
+            raise ValueError(
+                f"{source}: not a supported state location; give a local path, "
+                "s3://bucket/key or https://ACCOUNT.blob.core.windows.net/CONTAINER/key"
+            )
         else:
             path = Path(source)
             if not path.exists():
