@@ -19,7 +19,7 @@ Attach [policies/aws-scanner.json](policies/aws-scanner.json) to the role or use
 
 `iam:GenerateCredentialReport` is the one call that isn't a pure read: it asks IAM to build the account's credential report so it can be read. It changes no resource.
 
-`lambda:ListFunctions` returns each function's environment variables along with its name and ARN, and those often hold secrets. AWS has no list call that leaves them out. The scanner reads only the name and ARN, and never stores, prints or writes the rest. Anyone who can assume the scanning role can still read the variables, though, so limit who can assume it: set `trusted_principal_arns` on the [scanner role](../scanner/terraform/aws-scanner-role) to the user or role that runs the scan.
+`lambda:ListFunctions` returns each function's environment variables along with its name and ARN, and those often hold secrets. AWS has no list call that leaves them out. The scanner reads only the name and ARN, and never stores, prints or writes the rest. Anyone who can assume the scanning role can still read the variables, though, so limit who can assume it. The [scanner role](../scanner/terraform/aws-scanner-role) trusts only the IAM users or roles in `trusted_principal_arns`, which is required and doesn't accept the account root. If you attach the policy to a role of your own instead, give it the same narrow trust policy.
 
 ### What code coverage counts
 

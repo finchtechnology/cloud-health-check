@@ -5,9 +5,18 @@ variable "name" {
 }
 
 variable "trusted_principal_arns" {
-  description = "IAM principals allowed to assume the role, such as the user or SSO role that runs the scan. Empty means any principal in this account that is itself allowed sts:AssumeRole on it."
+  description = "IAM users or roles allowed to assume the role: the identity that runs the scan, such as an SSO role. Required, and the account root isn't accepted, because the role can read Lambda environment variables and the credential report."
   type        = list(string)
-  default     = []
+
+  validation {
+    condition     = length(var.trusted_principal_arns) > 0
+    error_message = "Give at least one IAM user or role ARN that runs the scan."
+  }
+
+  validation {
+    condition     = alltrue([for arn in var.trusted_principal_arns : can(regex("^arn:aws[a-z-]*:iam::[0-9]{12}:(user|role)/", arn))])
+    error_message = "Each trusted principal must be an IAM user or role ARN, not an account root or account ID."
+  }
 }
 
 variable "state_bucket" {
