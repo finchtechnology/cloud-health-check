@@ -58,3 +58,33 @@ def test_no_coverage_no_findings():
 def test_unknown_format(result):
     with pytest.raises(ValueError):
         render(result, "pdf")
+
+
+def test_json_for_tools(result):
+    import json
+
+    data = json.loads(render(result, "json"))
+    assert data["schema_version"] == 1
+    assert data["coverage"] == {
+        "method": "tag",
+        "managed": 3,
+        "total": 12,
+        "percent": 25.0,
+        "unmanaged": ["arn:aws:s3:::finch-clickops-abc"],
+    }
+    assert data["counts"]["high"] == 1 and data["counts"]["critical"] == 0
+    assert [f["check_id"] for f in data["findings"]] == ["EXP-02", "HYG-01"]
+    assert data["findings"][0]["severity"] == "high"
+
+
+def test_json_redacted_unless_asked(result):
+    assert ACCOUNT not in render(result, "json")
+    assert ACCOUNT in render(result, "json", show_ids=True)
+
+
+def test_json_without_coverage():
+    import json
+
+    data = json.loads(render(ScanResult("azure", "Azure subscription x", []), "json"))
+    assert data["coverage"] is None
+    assert data["findings"] == []

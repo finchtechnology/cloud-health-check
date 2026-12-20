@@ -29,7 +29,7 @@ flowchart LR
 
 ### Scanner
 
-`healthcheck scan aws` and `healthcheck scan azure` write a Markdown and an HTML report. The summary page leads with code coverage, then findings by severity.
+`healthcheck scan aws` and `healthcheck scan azure` write a Markdown and an HTML report. The summary page leads with code coverage, then findings by severity. `--format json` also writes `report.json` (coverage, counts and findings, IDs redacted the same way) for other tools to read.
 
 | Check | AWS | Azure |
 | --- | --- | --- |
