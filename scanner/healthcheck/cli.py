@@ -23,16 +23,16 @@ def _output_options(fn):
         type=click.Path(file_okay=False, path_type=Path),
         default=Path("report"),
         show_default=True,
-        help="Folder for report.md and report.html.",
+        help="Folder for the report files (report.md, report.html, report.json).",
     )(fn)
     fn = click.option(
         "--format",
         "formats",
-        type=click.Choice(["md", "html"]),
+        type=click.Choice(["md", "html", "json"]),
         multiple=True,
         default=("md", "html"),
         show_default=True,
-        help="Report format; repeat for both.",
+        help="Report format; repeat for more than one. json is for other tools.",
     )(fn)
     fn = click.option(
         "--show-ids",
